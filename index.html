@@ -3,71 +3,144 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Open World Explorer — Infinite Landscape</title>
-  <style>
-    * { margin: 0; padding: 0; overflow: hidden; }
-    body { background: #0a0a1a; font-family: 'Segoe UI', system-ui, sans-serif; }
-    canvas { display: block; }
-    #ui {
-      position: fixed;
-      top: 20px;
-      left: 20px;
-      color: #fff;
-      max-width: 400px;
-      background: rgba(0,0,0,0.7);
-      padding: 20px;
-      border-radius: 12px;
-      backdrop-filter: blur(10px);
-      line-height: 1.6;
-      min-height: 200px;
-    }
-    #ui h1 { font-size: 1.5rem; margin-bottom: 10px; background: linear-gradient(135deg, #1a73e8, #63b3ed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-    #ui .tagline { font-size: 1rem; color: #90caf9; margin-bottom: 20px; }
-    #ui .controls { background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; margin: 15px 0; }
-    #ui .controls div { margin: 5px 0; }
-    #ui .biome { margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2); }
-    #ui .biome strong { color: #1a73e8; }
-    #minimap {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      width: 180px;
-      height: 180px;
-      background: rgba(0,0,0,0.7);
-      border-radius: 10px;
-      padding: 10px;
-    }
-    #minimap canvas { width: 100%; height: 100%; }
-    #debug {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      color: #90caf9;
-      font-size: 0.7rem;
-      background: rgba(0,0,0,0.5);
-      padding: 8px 12px;
-      border-radius: 6px;
-      line-height: 1.4;
-    }
-  </style>
+  <title>Aetheris — Open World Explorer</title>
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
-  <div id="ui">
-    <h1>Open World Explorer</h1>
-    <div class="tagline">Vast procedural landscape with day/night cycle</div>
-    <div class="controls">
-      <div><b>WASD</b> — Move forward/backward/left/right</div>
-      <div><b>Shift</b> — Sprint</div>
-      <div><b>Space</b> — Jump</div>
-      <div><b>C</b> — Cycle terrain type</div>
-    </div>
-    <div class="biome">
-      <strong>Biome: </strong><span id="biome-name">Green Hills</span>
+  <canvas id="game-canvas" aria-label="Aetheris 3D Open World"></canvas>
+
+  <!-- TITLE SCREEN -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card">
+      <div class="badge">Open World Adventure · WebGL 2</div>
+      <h1>AETHERIS</h1>
+      <p class="subtitle">
+        Explore a living 720×720 procedural island across <strong>6 biomes</strong>. Collect all
+        <strong>24 Aether Crystals</strong>, defeat patrolling <strong>Sentinels</strong>, and ignite all
+        <strong>4 Ancient Beacons</strong> to restore the sky.
+      </p>
+      <div class="controls-grid">
+        <div class="ctrl-item"><kbd>WASD</kbd> Move Explorer</div>
+        <div class="ctrl-item"><kbd>Mouse</kbd> Drag to Look</div>
+        <div class="ctrl-item"><kbd>Shift</kbd> Sprint</div>
+        <div class="ctrl-item"><kbd>Space</kbd> Jump</div>
+        <div class="ctrl-item"><kbd>F</kbd> Aether Pulse Attack</div>
+        <div class="ctrl-item"><kbd>E</kbd> Ignite Beacon</div>
+        <div class="ctrl-item"><kbd>V</kbd> 1st / 3rd Person</div>
+        <div class="ctrl-item"><kbd>T</kbd> Cycle Time of Day</div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-play" class="primary">Play / Continue</button>
+        <button id="btn-new-game">New World Run</button>
+      </div>
+      <p id="title-meta" class="subtitle" style="margin: 14px 0 0; font-size: 0.78rem;"></p>
     </div>
   </div>
-  <div id="minimap"><canvas id="minimap-canvas"></canvas></div>
-  <div id="debug"></div>
+
+  <!-- PAUSE / SETTINGS OVERLAY -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="modal-card" style="text-align: left;">
+      <div class="badge">Paused</div>
+      <h1 style="font-size: 1.9rem; margin-bottom: 12px;">Expedition Menu</h1>
+      <div class="settings-row">
+        <span>Graphics Quality</span>
+        <select id="select-quality" style="background:#0f172a;color:#fff;border:1px solid rgba(148,210,255,0.3);padding:6px 10px;border-radius:8px;">
+          <option value="high">High (Shadows + Clouds)</option>
+          <option value="medium">Medium (Balanced)</option>
+          <option value="low">Low (Fast)</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <span>Master Volume</span>
+        <input id="range-volume" type="range" min="0" max="1" step="0.05" value="0.65" />
+      </div>
+      <div class="settings-row">
+        <span>Audio</span>
+        <button id="btn-mute">Mute / Unmute</button>
+      </div>
+      <div class="settings-row">
+        <span>Time of Day</span>
+        <button id="btn-cycle-time">Cycle Sky (T)</button>
+      </div>
+      <div class="settings-row">
+        <span>Save Data (Local Browser)</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-save">Save</button>
+          <button id="btn-reset" class="danger">Reset</button>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top: 20px;">
+        <button id="btn-resume" class="primary">Resume</button>
+        <button id="btn-respawn">Respawn at Haven</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / DEFEAT OVERLAY -->
+  <div id="end-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div id="end-badge" class="badge">Beacon Restored</div>
+      <h1 id="end-title">Victory!</h1>
+      <p id="end-desc" class="subtitle"></p>
+      <div class="btn-row">
+        <button id="btn-end-continue" class="primary">Keep Exploring</button>
+        <button id="btn-end-restart">Restart Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left glass">
+      <div class="bar-label"><span>HEALTH</span><span id="hud-hp-val">100</span></div>
+      <div class="bar-track"><div id="hud-hp-bar" class="bar-fill hp" style="width:100%"></div></div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>STAMINA</span><span id="hud-stamina-val">100</span></div>
+        <div class="bar-track"><div id="hud-stamina-bar" class="bar-fill stamina" style="width:100%"></div></div>
+      </div>
+      <div class="stat-row">
+        <span class="cyan">◆ <span id="hud-crystals">0/24</span></span>
+        <span class="gold">▲ <span id="hud-beacons">0/4</span></span>
+        <span class="ok">★ <span id="hud-score">0</span></span>
+      </div>
+    </div>
+
+    <div class="hud-top-center glass">
+      <div id="hud-biome" class="biome-pill">Emerald Plains</div>
+      <div id="hud-objective" class="objective-sub">Ignite 4 Ancient Beacons</div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="btn-cam" class="icon-btn" title="Camera Mode (V)">Cam</button>
+      <button id="btn-time" class="icon-btn" title="Time of Day (T)">Sky</button>
+      <button id="btn-pause" class="icon-btn" title="Pause (Esc)">Menu</button>
+    </div>
+
+    <div class="minimap-wrap glass">
+      <canvas id="minimap-canvas" width="160" height="160"></canvas>
+      <div class="minimap-legend">● You  ▲ Beacon  ◆ Crystal  ■ Drone</div>
+    </div>
+
+    <div id="interact-prompt" class="glass hidden"></div>
+    <div id="toast-container"></div>
+  </div>
+
+  <!-- MOBILE TOUCH CONTROLS -->
+  <div id="touch-controls" class="hidden">
+    <div class="dpad">
+      <div></div>
+      <button class="touch-btn" data-key="KeyW">↑</button>
+      <div></div>
+      <button class="touch-btn" data-key="KeyA">←</button>
+      <button class="touch-btn" data-key="KeyS">↓</button>
+      <button class="touch-btn" data-key="KeyD">→</button>
+    </div>
+    <div class="touch-actions">
+      <button class="touch-action" data-key="Space">Jump</button>
+      <button class="touch-action" id="touch-pulse">Pulse</button>
+      <button class="touch-action" id="touch-interact">Use</button>
+    </div>
+  </div>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
