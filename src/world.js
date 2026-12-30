@@ -10,6 +10,7 @@ import {
   getTerrainHeight,
   seededRandom,
 } from './noise.js'
+import { createNoiseBumpTexture, createWaterFoamTexture } from './textures.js'
 
 export function buildWorld(scene) {
   const rand = seededRandom(20261230)
@@ -33,30 +34,49 @@ export function buildWorld(scene) {
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   terrainGeo.computeVertexNormals()
 
+  const terrainBump = createNoiseBumpTexture(256, 36)
   const terrainMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.9,
-    metalness: 0.04,
+    bumpMap: terrainBump,
+    bumpScale: 0.35,
+    roughness: 0.88,
+    metalness: 0.05,
     flatShading: true,
   })
   const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat)
   terrainMesh.receiveShadow = true
   scene.add(terrainMesh)
 
-  // ===== ANIMATED WATER PLANE =====
+  // ===== ANIMATED WATER PLANE WITH FOAM TEXTURE =====
   const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE * 2.2, WORLD_SIZE * 2.2, 64, 64)
   waterGeo.rotateX(-Math.PI / 2)
+  const waterTex = createWaterFoamTexture(256)
   const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x0e6b9e,
+    color: 0xffffff,
+    map: waterTex,
     roughness: 0.14,
-    metalness: 0.35,
+    metalness: 0.38,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.82,
   })
   const waterMesh = new THREE.Mesh(waterGeo, waterMat)
   waterMesh.position.y = WATER_LEVEL
   waterMesh.receiveShadow = true
   scene.add(waterMesh)
+
+  // ===== STORM RAIN STREAKS =====
+  const rainCount = 900
+  const rainGeo = new THREE.BufferGeometry()
+  const rainPos = new Float32Array(rainCount * 3)
+  for (let i = 0; i < rainCount; i++) {
+    rainPos[i * 3] = (rand() - 0.5) * 140
+    rainPos[i * 3 + 1] = rand() * 70
+    rainPos[i * 3 + 2] = (rand() - 0.5) * 140
+  }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3))
+  const rainMat = new THREE.PointsMaterial({ color: 0xcbe8ff, size: 0.42, transparent: true, opacity: 0.0 })
+  const rain = new THREE.Points(rainGeo, rainMat)
+  scene.add(rain)
 
   // Keep base water vertices for gentle wave ripples
   const waterBasePos = Float32Array.from(waterGeo.attributes.position.array)
@@ -374,33 +394,47 @@ export function buildWorld(scene) {
   const cNight = new THREE.Color(0x0b152a)
   const tmpSky = new THREE.Color()
 
-  function updateAtmosphere(timeOfDay, elapsed, playerPos) {
+  let lightningFlash = 0
+
+  function updateAtmosphere(timeOfDay, elapsed, playerPos, weather = 'clear') {
+    const isStorm = weather === 'storm'
+    const isGolden = weather === 'golden'
+    const isMist = weather === 'mist'
+    const effectiveTod = isGolden ? 0.73 : timeOfDay
+
     // Sun arc: 0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset
-    const angle = (timeOfDay - 0.25) * Math.PI * 2
+    const angle = (effectiveTod - 0.25) * Math.PI * 2
     const sx = Math.cos(angle) * 320
     const sy = Math.sin(angle) * 320
     const sz = Math.sin(angle * 0.5) * 140
     sunMesh.position.set(sx, sy, sz)
     moonMesh.position.set(-sx, -sy, -sz)
 
-    const sunHeight = Math.sin(angle) // -1..1
+    const sunHeight = Math.sin(angle)
     const dayFactor = Math.max(0, Math.min(1, (sunHeight + 0.15) / 0.55))
 
-    if (sunHeight >= 0) {
+    if (isStorm) {
+      tmpSky.setHex(0x132033)
+      if (Math.random() < 0.004) lightningFlash = 1.0
+      if (lightningFlash > 0) {
+        lightningFlash = Math.max(0, lightningFlash - 0.08)
+        tmpSky.lerp(new THREE.Color(0xdbeafe), lightningFlash * 0.55)
+      }
+    } else if (sunHeight >= 0) {
       if (sunHeight < 0.28) {
         const k = sunHeight / 0.28
-        tmpSky.lerpColors(timeOfDay < 0.5 ? cDawn : cDusk, cDay, k)
+        tmpSky.lerpColors(effectiveTod < 0.5 ? cDawn : cDusk, cDay, k)
       } else {
         tmpSky.copy(cDay)
       }
     } else {
       const k = Math.max(0, Math.min(1, -sunHeight / 0.35))
-      tmpSky.lerpColors(timeOfDay < 0.5 ? cDawn : cDusk, cNight, k)
+      tmpSky.lerpColors(effectiveTod < 0.5 ? cDawn : cDusk, cNight, k)
     }
 
     scene.background = tmpSky
     fog.color.copy(tmpSky)
-    fog.density = 0.0022 + (1 - dayFactor) * 0.0012
+    fog.density = isStorm ? 0.0048 : isMist ? 0.0062 : 0.002 + (1 - dayFactor) * 0.0012
 
     // Keep shadow camera centered near player
     sunLight.position.set(
@@ -411,29 +445,52 @@ export function buildWorld(scene) {
     sunLight.target.position.set(playerPos.x, playerPos.y, playerPos.z)
     sunLight.target.updateMatrixWorld()
 
-    sunLight.intensity = sunHeight >= -0.05 ? 0.5 + dayFactor * 1.45 : 0.42
-    sunLight.color.setHex(sunHeight < 0.25 && sunHeight >= -0.05 ? 0xffb878 : sunHeight < -0.05 ? 0x99bfff : 0xfff6dc)
-    hemiLight.intensity = 0.28 + dayFactor * 0.65
+    sunLight.intensity = isStorm
+      ? 0.55 + lightningFlash * 2.4
+      : sunHeight >= -0.05
+        ? 0.5 + dayFactor * 1.45
+        : 0.42
+    sunLight.color.setHex(
+      isStorm ? 0xbdd7ff : sunHeight < 0.25 && sunHeight >= -0.05 ? 0xffb878 : sunHeight < -0.05 ? 0x99bfff : 0xfff6dc
+    )
+    hemiLight.intensity = isStorm ? 0.36 : 0.28 + dayFactor * 0.65
 
     // Stars visible at night
-    starMat.opacity = Math.max(0, Math.min(0.95, (-sunHeight - 0.02) * 3.0))
+    starMat.opacity = isStorm ? 0 : Math.max(0, Math.min(0.95, (-sunHeight - 0.02) * 3.0))
 
     // Campfire flicker
     flameMesh.scale.y = 0.85 + Math.sin(elapsed * 14) * 0.22 + Math.cos(elapsed * 9) * 0.1
     fireLight.intensity = 2.6 + Math.sin(elapsed * 11) * 0.65
 
-    // Gentle ocean ripples
+    // Scroll water foam & stronger storm waves
+    waterTex.offset.x = (elapsed * (isStorm ? 0.08 : 0.02)) % 1
+    waterTex.offset.y = (elapsed * (isStorm ? 0.05 : 0.015)) % 1
+    const waveAmp = isStorm ? 1.05 : 0.32
     const wp = waterGeo.attributes.position
     for (let i = 0; i < wp.count; i++) {
       const bx = waterBasePos[i * 3]
       const bz = waterBasePos[i * 3 + 2]
-      wp.setY(i, Math.sin(bx * 0.03 + elapsed * 1.2) * 0.32 + Math.cos(bz * 0.025 + elapsed * 0.9) * 0.26)
+      wp.setY(i, Math.sin(bx * 0.03 + elapsed * (isStorm ? 2.4 : 1.2)) * waveAmp + Math.cos(bz * 0.025 + elapsed * 0.9) * waveAmp * 0.8)
     }
     wp.needsUpdate = true
 
+    // Rain animation
+    rainMat.opacity = isStorm ? 0.62 : 0.0
+    if (isStorm) {
+      rain.position.set(playerPos.x, playerPos.y, playerPos.z)
+      const rp = rainGeo.attributes.position
+      for (let i = 0; i < rainCount; i++) {
+        let ry = rp.getY(i) - 1.35
+        if (ry < -12) ry = 58
+        rp.setY(i, ry)
+      }
+      rp.needsUpdate = true
+    }
+
     // Drift clouds
+    const cSpdMult = isStorm ? 2.6 : 1.0
     for (const c of clouds) {
-      c.group.position.x += c.speed * 0.016
+      c.group.position.x += c.speed * 0.016 * cSpdMult
       if (c.group.position.x > HALF_WORLD) c.group.position.x = -HALF_WORLD
     }
   }

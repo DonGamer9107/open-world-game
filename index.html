@@ -19,14 +19,14 @@
         <strong>4 Ancient Beacons</strong> to restore the sky.
       </p>
       <div class="controls-grid">
-        <div class="ctrl-item"><kbd>WASD</kbd> Move Explorer</div>
+        <div class="ctrl-item"><kbd>WASD</kbd> Move / Drive Rover</div>
         <div class="ctrl-item"><kbd>Mouse</kbd> Drag to Look</div>
-        <div class="ctrl-item"><kbd>Shift</kbd> Sprint</div>
-        <div class="ctrl-item"><kbd>Space</kbd> Jump</div>
-        <div class="ctrl-item"><kbd>F</kbd> Aether Pulse Attack</div>
-        <div class="ctrl-item"><kbd>E</kbd> Ignite Beacon</div>
-        <div class="ctrl-item"><kbd>V</kbd> 1st / 3rd Person</div>
-        <div class="ctrl-item"><kbd>T</kbd> Cycle Time of Day</div>
+        <div class="ctrl-item"><kbd>Shift</kbd> Sprint / Turbo</div>
+        <div class="ctrl-item"><kbd>Space</kbd> Jump / Handbrake</div>
+        <div class="ctrl-item"><kbd>F</kbd> Aether Pulse / Cannon</div>
+        <div class="ctrl-item"><kbd>E</kbd> Rover / Beacon / Talk</div>
+        <div class="ctrl-item"><kbd>U</kbd> Upgrade Forge</div>
+        <div class="ctrl-item"><kbd>Y</kbd> Weather · <kbd>Z</kbd> Slow-Mo</div>
       </div>
       <div class="btn-row">
         <button id="btn-play" class="primary">Play / Continue</button>
@@ -110,18 +110,48 @@
     </div>
 
     <div class="hud-top-right">
+      <button id="btn-forge" class="icon-btn" title="Upgrade Forge (U)">Forge</button>
+      <button id="btn-weather" class="icon-btn" title="Weather (Y)">Weather</button>
       <button id="btn-cam" class="icon-btn" title="Camera Mode (V)">Cam</button>
       <button id="btn-time" class="icon-btn" title="Time of Day (T)">Sky</button>
       <button id="btn-pause" class="icon-btn" title="Pause (Esc)">Menu</button>
     </div>
 
+    <div id="boss-bar" class="glass hidden">
+      <div class="boss-name">Abyssal Leviathan</div>
+      <div class="boss-track"><div id="boss-fill" style="width:100%"></div></div>
+    </div>
+
+    <div id="speedometer" class="glass hidden">
+      <span id="speed-val">0</span>
+      <span class="speed-unit">KM/H · ROVER</span>
+    </div>
+
+    <div id="dialogue-box" class="glass hidden">
+      <div id="dialogue-speaker"></div>
+      <div id="dialogue-text"></div>
+    </div>
+
     <div class="minimap-wrap glass">
       <canvas id="minimap-canvas" width="160" height="160"></canvas>
-      <div class="minimap-legend">● You  ▲ Beacon  ◆ Crystal  ■ Drone</div>
+      <div class="minimap-legend">● You  ▲ Beacon  ◆ Crystal  ■ Drone  ★ Boss</div>
     </div>
 
     <div id="interact-prompt" class="glass hidden"></div>
     <div id="toast-container"></div>
+  </div>
+
+  <!-- FORGE UPGRADES OVERLAY -->
+  <div id="forge-overlay" class="overlay hidden">
+    <div class="modal-card" style="text-align:left;">
+      <div class="badge">Haven Forge</div>
+      <h1 style="font-size:1.85rem;margin-bottom:6px;">Gear Upgrades</h1>
+      <p class="subtitle" style="margin-bottom:14px;">Credits Available: <strong id="forge-credits" style="color:#fbbf24;">0</strong></p>
+      <div id="forge-list"></div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button id="btn-forge-close" class="primary">Back to World</button>
+      </div>
+    </div>
   </div>
 
   <!-- MOBILE TOUCH CONTROLS -->

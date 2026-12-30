@@ -20,6 +20,9 @@ export function createDefaultSave() {
     muted: false,
     volume: 0.65,
     victoryShown: false,
+    weather: 'clear',
+    bossDefeated: false,
+    upgrades: { pulse: 0, boots: 0, shield: 0, turbo: 0 },
     savedAt: Date.now(),
   }
 }
@@ -48,6 +51,14 @@ export function loadSave() {
       muted: Boolean(parsed.muted),
       volume: Number.isFinite(parsed.volume) ? Math.max(0, Math.min(1, parsed.volume)) : 0.65,
       victoryShown: Boolean(parsed.victoryShown),
+      weather: parsed.weather === 'storm' || parsed.weather === 'golden' || parsed.weather === 'mist' ? parsed.weather : 'clear',
+      bossDefeated: Boolean(parsed.bossDefeated),
+      upgrades: {
+        pulse: Number.isFinite(parsed.upgrades?.pulse) ? Math.max(0, Math.min(3, parsed.upgrades.pulse)) : 0,
+        boots: Number.isFinite(parsed.upgrades?.boots) ? Math.max(0, Math.min(3, parsed.upgrades.boots)) : 0,
+        shield: Number.isFinite(parsed.upgrades?.shield) ? Math.max(0, Math.min(3, parsed.upgrades.shield)) : 0,
+        turbo: Number.isFinite(parsed.upgrades?.turbo) ? Math.max(0, Math.min(3, parsed.upgrades.turbo)) : 0,
+      },
       savedAt: Number.isFinite(parsed.savedAt) ? parsed.savedAt : Date.now(),
     }
   } catch {
