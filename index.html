@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Open World Explorer — Infinite Landscape</title>
+  <style>
+    * { margin: 0; padding: 0; overflow: hidden; }
+    body { background: #0a0a1a; font-family: 'Segoe UI', system-ui, sans-serif; }
+    canvas { display: block; }
+    #ui {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      color: #fff;
+      max-width: 400px;
+      background: rgba(0,0,0,0.7);
+      padding: 20px;
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      line-height: 1.6;
+      min-height: 200px;
+    }
+    #ui h1 { font-size: 1.5rem; margin-bottom: 10px; background: linear-gradient(135deg, #1a73e8, #63b3ed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    #ui .tagline { font-size: 1rem; color: #90caf9; margin-bottom: 20px; }
+    #ui .controls { background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; margin: 15px 0; }
+    #ui .controls div { margin: 5px 0; }
+    #ui .biome { margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2); }
+    #ui .biome strong { color: #1a73e8; }
+    #minimap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 180px;
+      height: 180px;
+      background: rgba(0,0,0,0.7);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    #minimap canvas { width: 100%; height: 100%; }
+    #debug {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      color: #90caf9;
+      font-size: 0.7rem;
+      background: rgba(0,0,0,0.5);
+      padding: 8px 12px;
+      border-radius: 6px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="ui">
+    <h1>Open World Explorer</h1>
+    <div class="tagline">Vast procedural landscape with day/night cycle</div>
+    <div class="controls">
+      <div><b>WASD</b> — Move forward/backward/left/right</div>
+      <div><b>Shift</b> — Sprint</div>
+      <div><b>Space</b> — Jump</div>
+      <div><b>C</b> — Cycle terrain type</div>
+    </div>
+    <div class="biome">
+      <strong>Biome: </strong><span id="biome-name">Green Hills</span>
+    </div>
+  </div>
+  <div id="minimap"><canvas id="minimap-canvas"></canvas></div>
+  <div id="debug"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
